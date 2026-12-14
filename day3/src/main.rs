@@ -4,8 +4,23 @@ struct Coordinate {
     y: usize,
 }
 
+static MAP_SEZE: usize = 141;
+
+fn get_from_coordinate(map: &[&str; MAP_SEZE], coord: &Coordinate) -> char {
+    map.get(coord.y)
+        .unwrap_or(&"")
+        .chars()
+        .nth(coord.x)
+        .unwrap_or('.')
+}
+
 fn main() {
-    let input: [&str; _] = [
+    //let input: [&str; 5] = ["#.###", ".##.#", "##.##", ".#.#.", ".##.#"];
+    // let input: [&str; 7] = [
+    //     "..#....", "....#..", ".#....#", "...#...", "#....#.", "..#....", "....#..",
+    // ];
+
+    let input: [&str; MAP_SEZE] = [
         ".........................................#..#...........................#.......#..................#................................#........",
         "...................#......................................#............#..........#....#................................#.........#..........",
         "......................................#.....#..................................#.......................#..........................#..........",
@@ -149,6 +164,8 @@ fn main() {
         ".......................................#..........................#............#...#.#..................#....................#...............",
     ];
 
+    /*
+
     // list of the two coordinates for each square that needs to be checked
     let mut need_to_be_checked: Vec<(Coordinate, Coordinate)> = Vec::new();
 
@@ -179,21 +196,118 @@ fn main() {
     for coordinates in need_to_be_checked.iter() {
         let coordinate1 = &coordinates.0;
         let coordinate2 = &coordinates.1;
-        let bottom_left: char = input
-            .get(coordinate1.y)
-            .unwrap_or(&"")
-            .chars()
-            .nth(coordinate1.x)
-            .unwrap_or('.');
-        let bottom_right: char = input
-            .get(coordinate2.y)
-            .unwrap_or(&"")
-            .chars()
-            .nth(coordinate2.x)
-            .unwrap_or('.');
+        let bottom_left: char = get_from_coordinate(&input, coordinate1);
+        let bottom_right: char = get_from_coordinate(&input, coordinate2);
         if bottom_right == '#' && bottom_left == '#' {
             squares += 1;
         }
     }
     println!("Part 1 sqaures: {}", squares);
+    */
+
+    // part 2 starts here
+
+    let mut need_to_be_checked: Vec<(Coordinate, Coordinate)> = Vec::new();
+
+    for (line_number, line) in input.iter().enumerate() {
+        let mut positions: Vec<usize> = Vec::new();
+        for (index, character) in line.chars().enumerate() {
+            if character == '#' {
+                positions.push(index);
+            }
+        }
+        // println!("linenumber: {}", line_number);
+        for (position_index, position) in positions[0..positions.len()].iter().enumerate() {
+            if position_index != positions.len() - 1 {
+                for top_right in positions[position_index + 1..positions.len()].iter() {
+                    let needed_line_number = line_number + top_right - position;
+                    let bottom_left = Coordinate {
+                        x: *position,
+                        y: needed_line_number,
+                    };
+                    let bottom_right = Coordinate {
+                        x: *top_right,
+                        y: needed_line_number,
+                    };
+                    need_to_be_checked.push((bottom_left, bottom_right));
+                }
+            }
+            // if *position == 0 || line_number == 0 || line_number == 1 {
+            //     continue;
+            // }
+            // println!("search for: {}, {}", position, line_number);
+            for x_diagonal in position + 1..line.len() {
+                for y_diagonal in line_number + 1..line_number + position + 1 {
+                    // println!("{}, {}", x_diagonal, y_diagonal);
+                    // let x = get_from_coordinate(
+                    //     &input,
+                    //     &Coordinate {
+                    //         x: x_diagonal,
+                    //         y: y_diagonal,
+                    //     },
+                    // );
+                    // if x_diagonal == 3 && y_diagonal == 3 {
+                    //     println!(" -> character: '{}'", x == '#')
+                    // }
+                    if get_from_coordinate(
+                        &input,
+                        &Coordinate {
+                            x: x_diagonal,
+                            y: y_diagonal,
+                        },
+                    ) == '#'
+                    {
+                        // println!(" -> entered the statement");
+                        // let left_most_corner = Coordinate {
+                        //     x: match position.checked_sub(y_diagonal) {
+                        //         Some(v) => v,
+                        //         None => continue,
+                        //     },
+                        //     y: line_number + (x_diagonal - position),
+                        // };
+                        // let bottom_most_corner = Coordinate {
+                        //     x: x_diagonal - y_diagonal,
+                        //     y: y_diagonal + (x_diagonal - position),
+                        // };
+                        let left_most_corner = Coordinate {
+                            x: position - (y_diagonal - line_number),
+                            y: line_number + (x_diagonal - position),
+                        };
+                        let bottom_most_corner = Coordinate {
+                            x: x_diagonal - (y_diagonal - line_number),
+                            y: y_diagonal + (x_diagonal - position),
+                        };
+                        // println!(
+                        //     " -> hit! points: ({}, {}), ({}, {})",
+                        //     left_most_corner.x,
+                        //     left_most_corner.y,
+                        //     bottom_most_corner.x,
+                        //     bottom_most_corner.y
+                        // );
+                        need_to_be_checked.push((left_most_corner, bottom_most_corner));
+                    }
+                }
+            }
+        }
+    }
+
+    // dbg!(get_from_coordinate(&input, &Coordinate { x: 3, y: 3 }));
+
+    // for i in input.iter() {
+    //     println!("{}", i);
+    // }
+
+    // dbg!(&need_to_be_checked);
+
+    let mut squares = 0;
+    for coordinates in need_to_be_checked.iter() {
+        let coordinate1 = &coordinates.0;
+        let coordinate2 = &coordinates.1;
+        let bottom_left: char = get_from_coordinate(&input, coordinate1);
+        let bottom_right: char = get_from_coordinate(&input, coordinate2);
+        if bottom_right == '#' && bottom_left == '#' {
+            squares += 1;
+        }
+    }
+    println!("Part 2 sqaures: {}", squares);
 }
