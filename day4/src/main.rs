@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 #[derive(Debug)]
 enum State {
     Start,
@@ -95,23 +97,38 @@ fn aq_instruction(_code: &str) -> String {
     'r'.to_string()
 }
 
-fn ac_instructions(code: &str) -> String {
-    for i in 0..code.len() {
+fn ac_instructions(code: &str) -> Option<String> {
+    for i in 1..=code.len() {
         if validate_instructions(&code[0..i], code) {
-            return code[0..1].to_string();
+            return Some(code[0..i].to_string());
         }
     }
-    return code.to_string();
+    return None;
 }
 
-fn island_instructions(code: &str) -> String {
+fn island_instructions(code: &str) -> Option<String> {
     let island_no_questions = code.trim_matches('?');
-    for i in 1..island_no_questions.len() {
+    for i in 1..=island_no_questions.len() {
         if validate_instructions(&island_no_questions[0..i], code) {
-            return island_no_questions[0..1].to_string();
+            return Some(island_no_questions[0..i].to_string());
         }
     }
-    return island_no_questions.to_string();
+    let mut island_window: VecDeque<char> = VecDeque::new();
+    for i in island_no_questions.chars() {
+        island_window.push_back(i);
+    }
+    for _ in 0..island_window.len() {
+        let popped = island_window.pop_front().unwrap();
+        island_window.push_back(popped);
+        let mut attemp = String::new();
+        for i in island_window.iter() {
+            attemp.push(*i);
+        }
+        if validate_instructions(&attemp, code) {
+            return Some(attemp);
+        }
+    }
+    None
 }
 
 static INPUT_SIZE: usize = 3997;
@@ -539,12 +556,38 @@ fn main() {
 
     assert!(INPUT_SIZE == classifications.len());
 
-    for i in input.iter().zip(classifications) {
-        match i.1 {
-            Classification::Island => println!("{}, {}", i.0, island_instructions(i.0)),
-            _ => continue,
+    for (code, class) in input.iter().zip(classifications) {
+        match class {
+            Classification::Island => match island_instructions(code) {
+                Some(i) => println!("\x1b[0;32mIsland\t\t{}, {}", code, i),
+                None => println!("\x1b[0;31mIsland\t\t{}", code),
+            },
+            Classification::AllQuestions => {
+                println!(
+                    "\x1b[0;32mAll questions\t{}, {}",
+                    code,
+                    aq_instruction(code)
+                )
+            }
+            Classification::AllCharacters => match ac_instructions(code) {
+                Some(i) => println!("\x1b[0;32mAll characters\t{}, {}", code, i),
+                None => println!("\x1b[0;31mAll characters\t{}", code),
+            },
+            Classification::Split => {
+                println!("\x1b[0;31mSplit\t\t{}", code)
+            }
         }
     }
+
+    // assert!("??gv?".trim_matches('?') == "gv");
+    //
+    // assert!(validate_instructions("ggb", "?ggb???") == false);
+    // assert!(validate_instructions("ov", "?ov????") == false);
+    // assert!(validate_instructions("vo", "?ov????") == true);
+    // assert!(validate_instructions("b", "b????") == true);
+    //
+    // assert!(island_instructions("??yy?").unwrap_or("".to_string()) == "y");
+    // assert!(island_instructions("??y??").unwrap_or("".to_string()) == "y");
 
     // for i in input.iter().zip(classifications) {
     //     match i.1 {
